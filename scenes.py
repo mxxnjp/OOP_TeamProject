@@ -1,15 +1,17 @@
 """화면(Scene) 단위 상태 관리. 모든 Scene은 handle_event / update / draw를 구현한다."""
+import os
+
 import pygame
 
 from settings import (SCREEN_W, SCREEN_H, HUD_HEIGHT, TILE, ZONE_LAYOUT, VIEW_COLS, VIEW_ROWS,
                       TRANSITION_TIME, NIGHT_VISION_RADIUS, CENTER_REGEN_PER_SEC,
                       ZONE_BUILDING_IMAGES, CENTER_IMAGE, CENTER_MAP_CROPS, CENTER_BUILDING_ADJUST, CENTER_NIGHT_SHADE,
-                      CENTER_ROOM_IMAGE, CENTER_LABEL,
+                      CENTER_ROOM_IMAGE, CENTER_LABEL, GRADUATION_GIF, GRADUATION_BUTTONS,
                       CENTER_NAME, FINAL_ZONE_NAME,
                       BG, BLACK, WHITE, GRAY, YELLOW, GOLD, GREEN, PURPLE, HOME_COLOR, DOOR_COLOR)
 from buttons import ZoomButton
 from hud import draw_hud, draw_message, draw_text, hud_skin, center_map_skin, screen_background
-from themes import load_image, load_sprite
+from themes import load_image, load_sprite, ASSET_DIR
 from settings import PLAYER_CHARACTERS, TITLE as TITLE_TEXT
 
 MOVE_KEYS = {
@@ -633,13 +635,94 @@ class PauseScene(MenuScene):
 
 
 class GraduationScene(MenuScene):
-    """최종 탈출(졸업) 후 진로 선택: 대학원 vs 취직."""
+    """최종 탈출(졸업) 후 진로 선택: 대학원 vs 취직.
+    GRADUATION_GIF(움직이는 그림)가 있으면 그 그림을 화면 가운데에 재생하고,
+    그림 속 '대학원 진학'·'취업' 버튼 자리(GRADUATION_BUTTONS)만 클릭된다.
+    그림이 없으면 부모(MenuScene)의 글자 메뉴 그대로 (다형성: 같은 Scene 자리에서 그리는 방식만 바뀜)."""
+
+    HOVER_TINT = (40, 34, 10)                # 마우스를 올린 버튼을 살짝 밝게 (RGB에 더함)
 
     def __init__(self, game):
         super().__init__(game, "졸업을 축하합니다!",
                          [("대학원 진학", lambda: game.finish("grad")),
                           ("취업", lambda: game.finish("job"))],
                          subtitle=f"{game.day}일 만에 학교를 탈출했다. 이제 어디로 갈까?")
+        self.frames = self._load_frames()    # [(그림, 보여줄 시간 초), ...] 또는 []
+        self.frame_i, self.frame_t = 0, 0.0
+        self.hover = None
+        if self.frames:
+            w, h = self.frames[0][0].get_size()
+            self.k = SCREEN_H / h                                    # 세로를 화면에 꽉 맞춤 (505 → 640)
+            self.gif_rect = pygame.Rect(0, 0, round(w * self.k), SCREEN_H)
+            self.gif_rect.center = (SCREEN_W // 2, SCREEN_H // 2)
+            self.frames = [(pygame.transform.smoothscale(f, self.gif_rect.size), d) for f, d in self.frames]
+            self.side_bg = self._side_background(self.frames[0][0])
+            self.buttons = {}                                        # 진로 -> 화면 위 버튼 자리
+            for key, (x, y, bw, bh) in GRADUATION_BUTTONS.items():
+                self.buttons[key] = pygame.Rect(self.gif_rect.x + round(x * self.k), round(y * self.k),
+                                                round(bw * self.k), round(bh * self.k))
+
+    @staticmethod
+    def _load_frames():
+        path = os.path.join(ASSET_DIR, GRADUATION_GIF)
+        if not os.path.exists(path):
+            return []
+        try:
+            return [(f.convert(), max(0.05, d / 1000)) for f, d in pygame.image.load_animation(path)]
+        except (pygame.error, AttributeError):                      # 움짤을 못 읽으면 첫 장만
+            return [(pygame.image.load(path).convert(), 1.0)]
+
+    @staticmethod
+    def _side_background(frame):
+        """그림 양옆 빈 곳: 같은 그림을 화면에 꽉 차게 키워 흐리고 어둡게 → 그림과 색이 이어짐."""
+        big = pygame.transform.smoothscale(frame, (SCREEN_W, round(frame.get_height() * SCREEN_W / frame.get_width())))
+        big = pygame.transform.gaussian_blur(big, 12)
+        bg = pygame.Surface((SCREEN_W, SCREEN_H))
+        bg.blit(big, big.get_rect(center=(SCREEN_W // 2, SCREEN_H // 2)))
+        bg.fill((150, 150, 150), special_flags=pygame.BLEND_RGB_MULT)
+        return bg
+
+    def choose(self, key):
+        self.game.finish(key)
+
+    @staticmethod
+    def _cursor(kind):
+        """버튼 위에서는 손가락 커서. 커서를 못 바꾸는 환경이면 그냥 넘어감."""
+        try:
+            pygame.mouse.set_cursor(kind)
+        except pygame.error:
+            pass
+
+    def handle_event(self, event):
+        if not self.frames:
+            return super().handle_event(event)
+        if event.type == pygame.MOUSEMOTION:
+            self.hover = next((k for k, r in self.buttons.items() if r.collidepoint(event.pos)), None)
+            self._cursor(pygame.SYSTEM_CURSOR_HAND if self.hover else pygame.SYSTEM_CURSOR_ARROW)
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == LEFT_CLICK:
+            for key, rect in self.buttons.items():
+                if rect.collidepoint(event.pos):
+                    self._cursor(pygame.SYSTEM_CURSOR_ARROW)
+                    self.choose(key)
+                    return
+
+    def update(self, dt):
+        if not self.frames:
+            return
+        self.frame_t += dt
+        while self.frame_t >= self.frames[self.frame_i][1]:
+            self.frame_t -= self.frames[self.frame_i][1]
+            self.frame_i = (self.frame_i + 1) % len(self.frames)
+
+    def draw(self, surf):
+        if not self.frames:
+            return super().draw(surf)
+        surf.blit(self.side_bg, (0, 0))
+        surf.blit(self.frames[self.frame_i][0], self.gif_rect)
+        if self.hover:
+            rect = self.buttons[self.hover]
+            surf.fill(self.HOVER_TINT, rect.inflate(-6, -6), special_flags=pygame.BLEND_RGB_ADD)
+            pygame.draw.rect(surf, GOLD, rect, 2, border_radius=8)
 
 
 # =====================================================================

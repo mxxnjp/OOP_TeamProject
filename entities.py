@@ -23,6 +23,7 @@ class Entity:
     """타일 좌표(x, y)와 체력을 가진 모든 캐릭터의 부모 클래스.
     바라보는 방향(facing)과 방향별 그림 고르기도 여기서 공통으로 처리한다 (Player, Monster 둘 다 사용)."""
     FACING_NAMES = {(0, 1): "down", (0, -1): "up", (-1, 0): "left", (1, 0): "right"}
+    invincible = False      # True면 데미지를 안 받음 (개발자 모드 무적, devtools.py)
 
     def __init__(self, x, y, max_hp):
         self.x, self.y = x, y
@@ -52,7 +53,7 @@ class Entity:
         return self.hp > 0
 
     def take_damage(self, amount):
-        if amount <= 0 or not self.alive:
+        if amount <= 0 or not self.alive or self.invincible:
             return
         self.hp = max(0, self.hp - amount)
         self.hurt_timer = 0.2

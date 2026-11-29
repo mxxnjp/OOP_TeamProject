@@ -8,10 +8,11 @@ import pygame
 
 from settings import (SCREEN_W, SCREEN_H, FPS, TITLE, FONT_NAMES, PLAYER_LIVES, ZONE_COUNT,
                       DAY_DURATIONS, CENTER_NAME, FINAL_ZONE_NAME, BOSS_NAME, KEY_ORDINALS,
-                      PURPLE, RED, YELLOW)
+                      PURPLE, RED, YELLOW, DEV_MODE)
 from world import World
 from entities import Player, Boss
 from items import Key
+from devtools import DevTools
 from scenes import (CenterScene, ZoneScene, TransitionScene, EndScene, PauseScene,
                     GraduationScene, CharacterSelectScene)
 
@@ -30,6 +31,7 @@ class Game:
         self.seed = seed
         self.max_lives = PLAYER_LIVES
         self.running = True
+        self.dev = DevTools(self) if DEV_MODE else None   # 개발자 단축키 (settings.DEV_MODE)
         self.reset()
 
     # ---------------- 상태 초기화 ----------------
@@ -171,6 +173,8 @@ class Game:
         for event in events:
             if event.type == pygame.QUIT:
                 self.running = False
+            elif self.dev and self.dev.handle_event(event):
+                pass                                         # 개발자 단축키는 게임 화면에 안 넘김
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
                 self.toggle_fullscreen()
             elif (event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE
@@ -183,7 +187,11 @@ class Game:
         if scene.advances_clock and self.scene is scene:
             self.update_clock(dt)
         self.message_timer = max(0.0, self.message_timer - dt)
+        if self.dev:
+            self.dev.update()
         self.scene.draw(self.screen)
+        if self.dev:
+            self.dev.draw(self.screen)
 
     def run(self):
         while self.running:

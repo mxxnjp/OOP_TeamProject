@@ -82,6 +82,8 @@ python tools/build_exe.py
    - 보스전에서 죽으면 키는 유지한 채 과방으로 → 다시 낮부터 무기 파밍 → 마지막 키를 얻은 건물의 EXIT(계속 열려 있음)로 가서 재도전
    - 교수연구동은 과방 지도에 없고, EXIT로만 갈 수 있음
 6. **엔딩**: 졸업! → **대학원 vs 취업** 선택 → 시즌2 암시
+   - 선택 화면은 움짤 `assets/ui/graduation.gif`를 화면 가운데에 재생 (`GraduationScene`), 그림 속 두 버튼 자리(`settings.GRADUATION_BUTTONS`)만 클릭됨.
+     그림이 없으면 예전 글자 메뉴로 돌아감. 그림 속 "4일 만에"는 그림에 박힌 글자라 실제 날짜와 다를 수 있음
 7. 사망 시 목숨 -1, 목숨 3개 다 잃으면 GAME OVER → 처음부터
 
 ## 조작
@@ -94,6 +96,23 @@ python tools/build_exe.py
 | 3 | 물약 (최대 체력 50% 회복) |
 | ESC | 일시정지 |
 | F11 | 전체화면 / 창 모드 전환 |
+
+## 개발자 모드 (테스트용 단축키, `devtools.py`)
+`settings.DEV_MODE = True`일 때만 켜짐 (화면 오른쪽 위 노란 `DEV` 표시). **발표·배포용 .exe 만들 땐 `False`로.**
+
+| 키 | 기능 |
+|---|---|
+| F1 | 단축키 도움말 켜기/끄기 |
+| F2 | 무적 (데미지 안 받음) |
+| F3 | 다음 키 1개 얻기 |
+| F4 | 창·활(화살 30)·물약 3 지급 |
+| F5 | STAGE 2(교수연구동)로 바로 (키 4개 자동 지급) |
+| F6 | 지금 구역 괴물·보스 전부 처치 (정상 처치처럼 키·탈출구 처리) |
+| F7 | 낮 ↔ 밤 |
+| F8 | 지금 구역 탈출구로 순간이동 (일반 건물은 탈출구를 열어서 → 교수연구동) |
+| F9 | 졸업(진로 선택) 화면으로 바로 |
+| Ctrl+1~4 / Ctrl+0 | 건물 1~4 바로 입장 / 과방으로 |
+| Ctrl+클릭 | 미로 안 클릭한 칸으로 순간이동 |
 
 ## 파일 구조 (클래스)
 | 파일 | 클래스 | 역할 |
@@ -108,6 +127,7 @@ python tools/build_exe.py
 | `projectiles.py` | `Projectile` → `Arrow`, `PoisonDart` | 화살·독침 |
 | (과방 지도) | `hud.CenterMapSkin` | 메인 지도 디자인 그림 `assets/ui/center_design.png`의 배치대로 건물(`assets/buildings/`)·과방(`buildings/center_room.png`)·이름표 틀을 놓음. 색감은 디자인 그림 속 같은 건물의 색 분포에 자동으로 맞춤(`hud.match_tone`), 배경은 `settings.CENTER_TONE_BG`. 새 건물 그림 배경 지우기: `python tools/cut_background.py 그림 assets/buildings/이름.png`. 배경은 `settings.MAIN_BACKGROUND`(밤하늘·숲, HUD 뒤까지 화면 전체, `hud.screen_background`). 건물 영역은 `settings.CENTER_MAP_CROPS` |
 | `buttons.py` | `SimpleButton` → `ZoomButton` | 9강 버튼 클래스 (normal/hover/active 상태, `handleEvent`, `draw`, 콜백). 과방 지도의 건물 그림: 마우스를 올리면 커지고 눌렀다 떼면 입장 |
+| `devtools.py` | `DevTools` | 개발자 모드 단축키 (`settings.DEV_MODE`). `Game.step`이 입력을 먼저 넘김 |
 | `hud.py` | `HudSkin` | 상단 HUD(목숨, 체력 10칸, 슬롯, 키 4칸, 낮 타이머, 전체 지도). 디자인 그림 `assets/ui/hud_design.png`을 틀로 쓰고 값만 그림 (그림 없으면 기본 HUD). ESC 일시정지·졸업 메뉴도 같은 알약 틀(`panel`, `pill`) 사용 |
 
 ### OOP 포인트

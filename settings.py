@@ -18,6 +18,7 @@ ZONE_COUNT = 4
 # 구역 번호 -> 전체 지도에서의 위치 (열, 행). 중앙(집)은 네 구역 사이에 있음
 ZONE_LAYOUT = {1: (0, 0), 2: (1, 0), 3: (0, 1), 4: (1, 1)}
 FINAL_ZONE_ID = 5               # 최종 스테이지(구역 4개 키를 다 모으면 열림)
+DEV_MODE = True                 # 개발자 단축키(F1 도움말, F5 교수연구동 바로 등, devtools.py). 발표·배포 땐 False
 # True면 밤마다 미로 재생성. 단, 재생성하면 바닥 무기가 사라져서 "무기 누적"이 안 됨
 MAZE_CHANGES_EACH_NIGHT = False
 # "건물 + 앞마당" 랜덤 미로를 쓰는 구역 (새 게임마다 미로가 바뀜)
@@ -52,6 +53,12 @@ CENTER_ROOM_IMAGE = "buildings/center_room.png"    # 지도 가운데 과방 그
 CENTER_LABEL = "AI데이터융합학부 과방"             # 과방 그림 위 이름표
 MAIN_BACKGROUND = "ui/main_background_night.png"   # 과방 지도 화면 전체 + HUD 뒤에 깔리는 배경 그림 (밤하늘·숲, 예전 그림은 ui/main_background.png)
 MAIN_BACKGROUND_TONE_MATCH = False          # True면 배경 색감을 CENTER_TONE_BG에 맞춤 (새 그림은 원래 색 그대로)
+# 졸업(최종 보스 처치 후) 진로 선택 화면: 움직이는 그림 한 장 + 그림 속 버튼 2개만 클릭 가능
+GRADUATION_GIF = "ui/graduation.gif"
+GRADUATION_BUTTONS = {                       # 그림(505x505) 안의 버튼 자리 (x, y, w, h) -> 고르는 진로
+    "grad": (142, 143, 233, 40),              # 대학원 진학
+    "job": (142, 191, 233, 40),               # 취업
+}
 CENTER_IMAGE = "buildings/center_door.png"   # 지도 가운데 과방 그림 (없으면 파란 원)
 
 # ---------------- 테마(이름) : 여기만 바꾸면 게임 안 글자가 다 바뀜 ----------------
