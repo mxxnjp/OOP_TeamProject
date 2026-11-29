@@ -50,7 +50,8 @@ CENTER_NIGHT_SHADE = (5, 8, 28, 95)    # 밤에 과방 지도 위에 덮는 색 
 CENTER_TONE_BG = ((48, 50, 65), (24, 20, 22))
 CENTER_ROOM_IMAGE = "buildings/center_room.png"    # 지도 가운데 과방 그림
 CENTER_LABEL = "AI데이터융합학부 과방"             # 과방 그림 위 이름표
-MAIN_BACKGROUND = "ui/main_background.png"   # 과방 지도 화면 전체 + HUD 뒤에 깔리는 배경 그림
+MAIN_BACKGROUND = "ui/main_background_night.png"   # 과방 지도 화면 전체 + HUD 뒤에 깔리는 배경 그림 (밤하늘·숲, 예전 그림은 ui/main_background.png)
+MAIN_BACKGROUND_TONE_MATCH = False          # True면 배경 색감을 CENTER_TONE_BG에 맞춤 (새 그림은 원래 색 그대로)
 CENTER_IMAGE = "buildings/center_door.png"   # 지도 가운데 과방 그림 (없으면 파란 원)
 
 # ---------------- 테마(이름) : 여기만 바꾸면 게임 안 글자가 다 바뀜 ----------------

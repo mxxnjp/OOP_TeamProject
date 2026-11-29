@@ -4,7 +4,7 @@ import pygame
 from themes import load_sprite, load_image
 
 from settings import (SCREEN_W, SCREEN_H, HUD_HEIGHT, ZONE_LAYOUT, PLAYER_MAX_HP, FINAL_ZONE_ID, FONT_NAMES,
-                      ZONE_NAMES, BOSS_NAME, ITEM_SPRITES, MAIN_BACKGROUND, CENTER_TONE_BG, CENTER_NIGHT_SHADE,
+                      ZONE_NAMES, BOSS_NAME, ITEM_SPRITES, MAIN_BACKGROUND, MAIN_BACKGROUND_TONE_MATCH, CENTER_TONE_BG, CENTER_NIGHT_SHADE,
                       HUD_BG, WHITE, GRAY, RED, DARK_RED, GREEN, GOLD, YELLOW,
                       HOME_COLOR, PURPLE)
 
@@ -386,7 +386,8 @@ def screen_background():
             big = pygame.transform.smoothscale(img, (round(img.get_width() * k), round(img.get_height() * k)))
             img = big.subsurface(pygame.Rect(0, 0, SCREEN_W, SCREEN_H).move(
                 (big.get_width() - SCREEN_W) // 2, (big.get_height() - SCREEN_H) // 2)).copy()
-            img = match_tone(img, *CENTER_TONE_BG)          # 메인 디자인 그림의 배경 색감으로
+            if MAIN_BACKGROUND_TONE_MATCH:
+                img = match_tone(img, *CENTER_TONE_BG)      # 메인 디자인 그림의 배경 색감으로
         _BACKGROUND.append(img)
     return _BACKGROUND[0]
 
