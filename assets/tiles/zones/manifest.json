@@ -101,6 +101,31 @@
         "wall_lamp.png",
         "washer.png"
       ]
+    },
+    "professor": {
+      "floor": [
+        "floor_01.png",
+        "floor_02.png",
+        "floor_03.png",
+        "floor_04.png"
+      ],
+      "wall": [
+        "wall_plain.png",
+        "wall_board.png",
+        "wall_cabinet.png",
+        "wall_pipes.png",
+        "wall_plaque.png",
+        "wall_window.png",
+        "wall_end_left.png",
+        "wall_end_right.png"
+      ],
+      "door": [
+        "door_01.png",
+        "door_02.png",
+        "door_03.png",
+        "door_04.png"
+      ],
+      "decor": []
     }
   }
 }

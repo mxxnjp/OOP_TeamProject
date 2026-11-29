@@ -133,6 +133,9 @@ python tools/build_exe.py
     - 양옆이 벽인 앞면 중 일부는 **문**(`doors`)으로 표시. 지금은 그림만 문이고 충돌은 벽 그대로 (방에 들어가는 기능은 아직 없음)
     - **장식**(`decor`, 바닥 포함 한 칸 타일)은 **막다른 길**에 놓고, 그 칸은 못 지나감 (`Zone.place_decor`, 개수 `settings.DECOR_PER_ZONE`).
       막다른 길만 막아서 다른 길은 절대 끊기지 않음
+  - **교수연구동(STAGE 2, 최종)**: `PROFESSOR_TILES` (`zones/professor/`) — 건물 띠 없이(`sheet=None, band_rows=0`) 25x17 랜덤 미로 전체를 복도 타일로.
+    바닥 4종(기본 `floor_01` + 얼룩·금 20%), 기본 벽 `wall_plain` + 게시판·캐비닛·배관·명패·창문 25%, 연구실 문 30%,
+    벽 앞면 양 끝은 `wall_end_left/right` 기둥. 장식 없음
 
 ## 건물 맵 직접 디자인하기 (선택)
 - `COURTYARD_ZONES`에서 뺀 건물은 맵 파일을 씀. 맵 파일도 없으면 기본 랜덤 미로
