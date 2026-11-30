@@ -59,11 +59,13 @@ CENTER_LABEL = "AI데이터융합학부 과방"             # 과방 그림 위 
 MAIN_BACKGROUND = "ui/main_background_night.png"   # 과방 지도 화면 전체 + HUD 뒤에 깔리는 배경 그림 (밤하늘·숲, 예전 그림은 ui/main_background.png)
 MAIN_BACKGROUND_TONE_MATCH = False          # True면 배경 색감을 CENTER_TONE_BG에 맞춤 (새 그림은 원래 색 그대로)
 # 졸업(최종 보스 처치 후) 진로 선택 화면: 움직이는 그림 한 장 + 그림 속 버튼 2개만 클릭 가능
-GRADUATION_GIF = "ui/graduation.gif"
-GRADUATION_BUTTONS = {                       # 그림(505x505) 안의 버튼 자리 (x, y, w, h) -> 고르는 진로
-    "grad": (142, 143, 233, 40),              # 대학원 진학
-    "job": (142, 191, 233, 40),               # 취업
+GRADUATION_GIF = "ui/graduation.gif"         # 1200x960 (화면과 같은 5:4). 예전 정사각형 그림은 ui/graduation_old_505.gif
+GRADUATION_BUTTONS = {                       # 그림(1200x960) 안의 버튼 자리 (x, y, w, h) -> 고르는 진로
+    "grad": (334, 269, 557, 81),              # 대학원 진학
+    "job": (334, 362, 557, 80),               # 취업
 }
+GRADUATION_SUBTITLE_RECT = (276, 203, 690, 38)   # 그림 속 "4일 만에 ... 갈까?" 줄 자리: 지우고 실제 걸린 날짜로 다시 씀
+GRADUATION_SUBTITLE_COLOR = (240, 228, 205)       # 그 줄 글자 색 (그림의 크림색)
 CENTER_IMAGE = "buildings/center_door.png"   # 지도 가운데 과방 그림 (없으면 파란 원)
 
 # ---------------- 테마(이름) : 여기만 바꾸면 게임 안 글자가 다 바뀜 ----------------

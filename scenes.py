@@ -7,7 +7,7 @@ from settings import (SCREEN_W, SCREEN_H, HUD_HEIGHT, TILE, ZONE_LAYOUT, VIEW_CO
                       TRANSITION_TIME, NIGHT_VISION_RADIUS, CENTER_REGEN_PER_SEC,
                       ZONE_BUILDING_IMAGES, CENTER_IMAGE, CENTER_MAP_CROPS, CENTER_BUILDING_ADJUST, CENTER_NIGHT_SHADE,
                       CENTER_ROOM_IMAGE, CENTER_LABEL, GRADUATION_GIF, GRADUATION_BUTTONS,
-                      CENTER_MAP_DIM, FINAL_PLAYER_SCALE,
+                      CENTER_MAP_DIM, FINAL_PLAYER_SCALE, GRADUATION_SUBTITLE_RECT, GRADUATION_SUBTITLE_COLOR,
                       CENTER_NAME, FINAL_ZONE_NAME,
                       BG, BLACK, WHITE, GRAY, YELLOW, GOLD, GREEN, PURPLE, HOME_COLOR, DOOR_COLOR)
 from buttons import ZoomButton
@@ -662,11 +662,29 @@ class GraduationScene(MenuScene):
             self.gif_rect = pygame.Rect(0, 0, round(w * self.k), SCREEN_H)
             self.gif_rect.center = (SCREEN_W // 2, SCREEN_H // 2)
             self.frames = [(pygame.transform.smoothscale(f, self.gif_rect.size), d) for f, d in self.frames]
+            if GRADUATION_SUBTITLE_RECT:                             # 그림에 박힌 "4일 만에" 줄을 실제 날짜로
+                for frame, _ in self.frames:
+                    self._rewrite_subtitle(frame)
             self.side_bg = self._side_background(self.frames[0][0])
             self.buttons = {}                                        # 진로 -> 화면 위 버튼 자리
             for key, (x, y, bw, bh) in GRADUATION_BUTTONS.items():
                 self.buttons[key] = pygame.Rect(self.gif_rect.x + round(x * self.k), round(y * self.k),
                                                 round(bw * self.k), round(bh * self.k))
+
+    def _rewrite_subtitle(self, frame):
+        """그림 속 안내 문장 줄을 바로 아래 배경색으로 덮고, 실제 날짜가 들어간 문장을 같은 자리에 다시 씀."""
+        x, y, w, h = (round(v * self.k) for v in GRADUATION_SUBTITLE_RECT)
+        x += self.gif_rect.x
+        below = frame.subsurface((x, y + h + 2, w, 1))            # 글자 바로 아래 한 줄(밤하늘) 색을
+        patch = pygame.transform.smoothscale(                     # 세로로 늘리고 가로로 살짝 흐려서 덮음
+            pygame.transform.smoothscale(below, (max(1, w // 8), 1)), (w, h))
+        frame.blit(patch, (x, y))
+        font = self.game.font
+        text = font.render(self.subtitle, True, GRADUATION_SUBTITLE_COLOR)
+        shadow = font.render(self.subtitle, True, (20, 16, 24))
+        rect = text.get_rect(center=(x + w // 2, y + h // 2))
+        frame.blit(shadow, rect.move(1, 2))
+        frame.blit(text, rect)
 
     @staticmethod
     def _load_frames():

@@ -83,7 +83,7 @@ python tools/build_exe.py
    - 교수연구동은 과방 지도에 없고, EXIT로만 갈 수 있음
 6. **엔딩**: 졸업! → **대학원 vs 취업** 선택 → 시즌2 암시
    - 선택 화면은 움짤 `assets/ui/graduation.gif`를 화면 가운데에 재생 (`GraduationScene`), 그림 속 두 버튼 자리(`settings.GRADUATION_BUTTONS`)만 클릭됨.
-     그림이 없으면 예전 글자 메뉴로 돌아감. 그림 속 "4일 만에"는 그림에 박힌 글자라 실제 날짜와 다를 수 있음
+     그림이 없으면 예전 글자 메뉴로 돌아감. 그림 속 안내 문장 줄(`settings.GRADUATION_SUBTITLE_RECT`)은 덮고 실제 걸린 날짜(`game.day`)로 다시 씀
 7. 사망 시 목숨 -1, 목숨 3개 다 잃으면 GAME OVER → 처음부터
 
 ## 조작
