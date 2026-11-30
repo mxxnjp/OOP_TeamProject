@@ -6,14 +6,14 @@ os.environ.setdefault("SDL_RENDER_SCALE_QUALITY", "linear")
 
 import pygame
 
-from settings import (SCREEN_W, SCREEN_H, FPS, TITLE, FONT_NAMES, PLAYER_LIVES, ZONE_COUNT,
+from settings import (RULES_PAGES, SCREEN_W, SCREEN_H, FPS, TITLE, FONT_NAMES, PLAYER_LIVES, ZONE_COUNT,
                       DAY_DURATIONS, CENTER_NAME, FINAL_ZONE_NAME, BOSS_NAME, KEY_ORDINALS,
                       PURPLE, RED, YELLOW, DEV_MODE)
 from world import World
 from entities import Player, Boss
 from items import Key
 from devtools import DevTools
-from scenes import (CenterScene, ZoneScene, TransitionScene, EndScene, PauseScene,
+from scenes import (CenterScene, ZoneScene, TransitionScene, RulesScene, EndScene, PauseScene,
                     GraduationScene, CharacterSelectScene)
 
 
@@ -31,6 +31,7 @@ class Game:
         self.seed = seed
         self.max_lives = PLAYER_LIVES
         self.running = True
+        self.rules_shown = False
         self.dev = DevTools(self) if DEV_MODE else None   # 개발자 단축키 (settings.DEV_MODE)
         self.reset()
 
@@ -50,6 +51,13 @@ class Game:
     def choose_character(self, key):
         """캐릭터를 고르면 시작 안내 화면으로."""
         self.player.set_character(key)
+        if not self.rules_shown:                 # 게임 설명 그림은 프로그램 켜고 처음 한 번만
+            self.rules_shown = True
+            self.change_scene(RulesScene(self, RULES_PAGES, on_finish=self.show_intro))
+        else:
+            self.show_intro()
+
+    def show_intro(self):
         self.change_scene(TransitionScene(
             self, [TITLE, f"{CENTER_NAME}에서 눈을 떴다...",
                    f"낮({self.day_timer}초) 동안 건물을 돌며 무기를 모으자"],

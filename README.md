@@ -66,6 +66,7 @@ python tools/build_exe.py
 
 ## 게임 흐름
 0. **캐릭터 선택**: 남학생 / 여학생 (앞모습 카드, ←→·마우스로 고르고 Enter·클릭). 플레이어도 움직이는 방향을 바라봄
+   - 고른 뒤 **게임 설명 그림 2장**(게임 룰 → 조작 방법, `assets/ui/rules_*.png`, `settings.RULES_PAGES`). 아무 키·클릭으로 넘김, 프로그램 켜고 처음 한 번만
    - 그림: `assets/player/boy_down|up|left|right.png`, `girl_...` (없으면 색 동그라미로 대체)
    - 앞·왼쪽·뒤·오른쪽이 가로로 이어진 그림 한 장은 `python tools/cut_sprite_sheet.py 그림.png player boy` 로 4장 생성
      (지금 그림은 `--dark=12 --no-outline`으로 자름: 눈·머리 안 뚫리게 + 바깥 검은 테두리 제거)

@@ -459,6 +459,62 @@ class TransitionScene(Scene):
 
 
 # =====================================================================
+# 게임 설명(룰·조작법) 그림: 아무 키/클릭으로 다음 장, 마지막 장이 끝나면 on_finish
+# =====================================================================
+class RulesScene(Scene):
+    advances_clock = False
+    INPUT_DELAY = 0.3          # 앞 화면에서 누른 키가 바로 넘겨 버리지 않게 잠깐 무시
+
+    def __init__(self, game, pages, on_finish):
+        super().__init__(game)
+        self.pages = [img for img in (self._fit(p) for p in pages) if img]
+        self.index = 0
+        self.timer = 0.0
+        self.on_finish = on_finish
+        self.done = False
+
+    @staticmethod
+    def _fit(rel_path):
+        """화면 높이에 맞게 줄인 그림 (가로는 가운데, 양옆은 검은 배경)."""
+        img = load_image(rel_path)
+        if img is None:
+            return None
+        k = min(SCREEN_W / img.get_width(), SCREEN_H / img.get_height())
+        return pygame.transform.smoothscale(img, (round(img.get_width() * k), round(img.get_height() * k)))
+
+    def _next(self):
+        self.index += 1
+        self.timer = 0.0
+        if self.index >= len(self.pages) and not self.done:
+            self.done = True
+            self.on_finish()
+
+    def handle_event(self, event):
+        if self.timer < self.INPUT_DELAY:
+            return
+        if event.type == pygame.KEYDOWN or (event.type == pygame.MOUSEBUTTONDOWN and event.button == LEFT_CLICK):
+            self._next()
+
+    def update(self, dt):
+        self.timer += dt
+        if not self.pages and not self.done:       # 그림 파일이 없으면 그냥 지나감
+            self.done = True
+            self.on_finish()
+
+    def draw(self, surf):
+        surf.fill(BLACK)
+        if self.index >= len(self.pages):
+            return
+        img = self.pages[self.index]
+        surf.blit(img, img.get_rect(center=(SCREEN_W // 2, SCREEN_H // 2)))
+        last = self.index == len(self.pages) - 1
+        for i, line in enumerate((f"{self.index + 1} / {len(self.pages)}", "아무 키나 눌러",
+                                  "시작" if last else "다음")):
+            img = self.game.font_small.render(line, True, GRAY)      # 그림 오른쪽 검은 여백에 작게
+            surf.blit(img, img.get_rect(bottomright=(SCREEN_W - 12, SCREEN_H - 14 - (2 - i) * 20)))
+
+
+# =====================================================================
 # 캐릭터 선택 (게임 시작할 때): 남학생 / 여학생 앞모습을 보여 주고 고르게 한다
 # =====================================================================
 class CharacterSelectScene(Scene):
