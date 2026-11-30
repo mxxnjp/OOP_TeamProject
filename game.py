@@ -114,7 +114,8 @@ class Game:
         here = self.scene
         zone = here.zone if isinstance(here, ZoneScene) else None
         cleared = {k.zone_id for k in self.player.inventory.keys}
-        self.world.start_night(cleared, player_zone=zone, player_pos=(self.player.x, self.player.y))
+        self.world.start_night(cleared, player_zone=zone, player_pos=(self.player.x, self.player.y),
+                               level=self.day - 1)     # 날이 갈수록 괴물 강화
         if self.all_keys_collected:
             lines = ["밤이 찾아왔다...", f"키는 모두 모았다. {FINAL_ZONE_NAME}으로 가자"]
         else:

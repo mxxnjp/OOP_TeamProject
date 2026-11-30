@@ -8,7 +8,7 @@ import pygame
 from settings import (TILE, HUD_HEIGHT, SPEAR_DAMAGE, SPEAR_COOLDOWN,
                       SPEAR_KNOCKBACK, BOW_DAMAGE, BOW_COOLDOWN, BOW_START_ARROWS,
                       ITEM_SPRITES, ITEM_SPRITE_SIZE, SPEAR_SWING_SIZE, SPEAR_SPRITE_ANGLE,
-                      WHITE, RED, YELLOW)
+                      POTION_MAX, WHITE, RED, YELLOW)
 from projectiles import Arrow
 from themes import load_sprite, rotated_sprite
 
@@ -246,8 +246,11 @@ class PotionPickup(Pickup):
     sprite_key = "potion"
 
     def apply(self, player):
-        player.inventory.potions += 1
-        return "물약 획득!"
+        inv = player.inventory
+        if inv.potions >= POTION_MAX:
+            return None                 # 가득 차면 줍지 않고 바닥에 그대로 둠
+        inv.potions += 1
+        return f"물약 획득! ({inv.potions}/{POTION_MAX})"
 
     def draw_shape(self, surf):
         r = self.rect()

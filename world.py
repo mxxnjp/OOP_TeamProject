@@ -9,7 +9,7 @@ from settings import (MAZE_COLS, MAZE_ROWS, TILE, ZONE_COUNT, ZONE_LAYOUT, FINAL
                       MAP_BRIGHTNESS,
                       MAZE_CHANGES_EACH_NIGHT, MONSTER_SPAWN_AWAY_FROM_PLAYER, ZONE_MAP_FILES,
                       ZONE_NAMES, MONSTER_NAMES, MONSTER_SPRITES, FINAL_ZONE_NAME, BOSS_NAME,
-                      DAY_LOOT, MAX_PICKUPS_PER_ZONE, FINAL_STAGE_POTIONS,
+                      DAY_LOOT, MAX_PICKUPS_PER_ZONE, FINAL_STAGE_POTIONS, DAY_POTION_CHANCE,
                       COURTYARD_ZONES, BUILDING_BAND_ROWS, COURTYARD_WALL_DENSITY,
                       COURTYARD_COLS, COURTYARD_ROWS, COURTYARD_STEP, COURTYARD_LOOPS, DECOR_PER_ZONE)
 from items import WeaponPickup, PotionPickup, Spear, Bow
@@ -350,14 +350,17 @@ class Zone:
         """낮마다 아이템을 '추가'한다(안 주운 것은 그대로 남아 누적). 최대 개수 제한 있음.
         아이템은 낮이 시작될 때만 생기고, 밤에는 새로 생기지 않는다."""
         for kind, count in DAY_LOOT.items():
+            if kind == "potion" and self.rng.random() >= DAY_POTION_CHANCE:
+                continue                        # 물약은 건물마다 확률로만 (평균 2곳)
             for _ in range(count):
                 if len(self.pickups) >= MAX_PICKUPS_PER_ZONE:
                     return
                 self.pickups.append(LOOT_FACTORIES[kind](*self._random_free_tile(min_dist=6)))
 
-    def spawn_night_monster(self, avoid=None):
+    def spawn_night_monster(self, avoid=None, level=0):
         tile = self._random_free_tile(min_dist=12, avoid=avoid, avoid_dist=MONSTER_SPAWN_AWAY_FROM_PLAYER)
-        self.monsters.append(Monster(*tile, self.rng, self.monster_name, MONSTER_SPRITES.get(self.id)))
+        self.monsters.append(Monster(*tile, self.rng, self.monster_name, MONSTER_SPRITES.get(self.id),
+                                     level=level))
 
     def clear_monsters(self):
         self.monsters.clear()
@@ -446,7 +449,7 @@ class World:
         for z in self.zones.values():
             z.spawn_day_items()
 
-    def start_night(self, cleared_zone_ids, player_zone=None, player_pos=None):
+    def start_night(self, cleared_zone_ids, player_zone=None, player_pos=None, level=0):
         """아직 키를 얻지 못한 건물에만 괴물 1마리씩 등장.
         플레이어가 구역 안에 있으면 그 근처에는 나오지 않게 한다."""
         if MAZE_CHANGES_EACH_NIGHT:
@@ -455,4 +458,4 @@ class World:
                 z.build_maze(self._zone_seed(z.id))
         for z in self.zones.values():
             if z.id not in cleared_zone_ids:
-                z.spawn_night_monster(avoid=player_pos if z is player_zone else None)
+                z.spawn_night_monster(avoid=player_pos if z is player_zone else None, level=level)

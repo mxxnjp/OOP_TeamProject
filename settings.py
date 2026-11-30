@@ -110,7 +110,10 @@ PLAYER_MAX_HP = 10
 PLAYER_LIVES = 3
 PLAYER_MOVE_DELAY = 0.12   # 한 칸 이동 후 다음 이동까지 대기(초)
 CENTER_REGEN_PER_SEC = 1   # 중앙에서 초당 회복량
-POTION_HEAL_RATIO = 0.5    # 물약: 최대 체력의 50% 회복
+POTION_HEAL_RATIO = 0.3    # 물약: 최대 체력의 30% 회복
+POTION_COOLDOWN = 5.0      # 물약을 마신 뒤 다음 물약까지 기다려야 하는 시간(초)
+POTION_MAX = 3             # 들고 다닐 수 있는 물약 최대 개수 (가득 차면 바닥 물약은 그대로 남음)
+DAY_POTION_CHANCE = 0.5    # 낮마다 건물 하나에 물약이 생길 확률 (4곳이니 평균 2개)
 
 # ---------------- 무기 ----------------
 SPEAR_DAMAGE = 3
@@ -129,12 +132,15 @@ MONSTER_MELEE_DAMAGE = 3
 MONSTER_MELEE_COOLDOWN = 1.5       # 근접 공격 간 딜레이(연속 공격 방지)
 MONSTER_RANGED_DAMAGE = 2
 MONSTER_RANGED_COOLDOWN = 3.0
+MONSTER_HP_PER_DAY = 3             # 밤마다 괴물 강화: (day-1) x 이만큼 체력 추가 (1일차 15 → 4일차 24)
+MONSTER_DAMAGE_PER_DAY = 0         # 밤마다 근접 피해 추가, 소수점 버림 (0이면 계속 3)
+KNOCKBACK_STUN = False             # True면 창에 밀려난 괴물이 잠깐 경직 (예전 방식, 너무 쉬움)
 MONSTER_RANGED_RANGE = 7           # 직선 시야 몇 칸 안이면 독침 발사
 DART_SPEED = 260
 MONSTER_SPAWN_AWAY_FROM_PLAYER = 8  # 밤이 될 때 플레이어와 최소 몇 칸 떨어져 등장
 
 # ---------------- 최종 보스 (일반 괴물보다 강하게) ----------------
-BOSS_MAX_HP = 40
+BOSS_MAX_HP = 50
 BOSS_MOVE_DELAY = 0.3
 BOSS_DETECT_RANGE = 9              # 이보다 멀어지면 탈출구 앞으로 돌아가 지킴
 BOSS_MELEE_DAMAGE = 4
@@ -142,6 +148,9 @@ BOSS_MELEE_COOLDOWN = 1.2
 BOSS_RANGED_DAMAGE = 2
 BOSS_RANGED_COOLDOWN = 1.6
 BOSS_RANGED_RANGE = 9
+BOSS_ENRAGE_RATIO = 0.5            # 체력이 이 비율 아래로 떨어지면 분노
+BOSS_ENRAGE_RANGED_COOLDOWN = 0.8  # 분노 시 논문 던지는 간격(초)
+BOSS_ENRAGE_MOVE_DELAY = 0.22      # 분노 시 이동 간격(초, 작을수록 빠름)
 
 # ---------------- 아이템 스폰 (무기 누적) ----------------
 DAY_LOOT = {"spear": 1, "bow": 1, "potion": 1}   # 낮이 될 때마다 구역별로 "추가"되는 양

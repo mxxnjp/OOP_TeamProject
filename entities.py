@@ -9,7 +9,9 @@ from settings import (TILE, HUD_HEIGHT, PLAYER_MAX_HP, PLAYER_LIVES, PLAYER_MOVE
                       MONSTER_RANGED_DAMAGE, MONSTER_RANGED_COOLDOWN, MONSTER_RANGED_RANGE,
                       BOSS_MAX_HP, BOSS_MOVE_DELAY, BOSS_DETECT_RANGE, BOSS_MELEE_DAMAGE,
                       BOSS_MELEE_COOLDOWN, BOSS_RANGED_DAMAGE, BOSS_RANGED_COOLDOWN,
-                      BOSS_RANGED_RANGE,
+                      BOSS_RANGED_RANGE, BOSS_ENRAGE_RATIO, BOSS_ENRAGE_RANGED_COOLDOWN,
+                      BOSS_ENRAGE_MOVE_DELAY, POTION_COOLDOWN, MONSTER_HP_PER_DAY,
+                      MONSTER_DAMAGE_PER_DAY, KNOCKBACK_STUN,
                       BLUE, WHITE, RED, GREEN, MONSTER_COLOR, BOSS_COLOR, DARK_RED)
 from settings import MONSTER_SPRITE_SIZE, PLAYER_CHARACTERS, PLAYER_SPRITE_SIZE, BOSS_SPRITES, BOSS_SPRITE_SIZE
 from items import Inventory
@@ -87,6 +89,7 @@ class Player(Entity):
         self.lives = PLAYER_LIVES
         self.inventory = Inventory()
         self.move_timer = 0.0
+        self.potion_timer = 0.0   # 물약 쿨타임
         self.set_character(character)
 
     def set_character(self, key):
@@ -103,6 +106,7 @@ class Player(Entity):
     def update(self, dt):
         self.update_timers(dt)
         self.move_timer = max(0.0, self.move_timer - dt)
+        self.potion_timer = max(0.0, self.potion_timer - dt)
         self.inventory.update(dt)
 
     def try_move(self, dx, dy, zone):
@@ -129,9 +133,12 @@ class Player(Entity):
             return "물약이 없습니다."
         if self.hp >= self.max_hp:
             return "체력이 가득 찼습니다."
+        if self.potion_timer > 0:
+            return f"아직 물약을 마실 수 없다 ({math.ceil(self.potion_timer)}초)"
         inv.potions -= 1
+        self.potion_timer = POTION_COOLDOWN
         self.heal(math.ceil(self.max_hp * POTION_HEAL_RATIO))
-        return "물약을 마셨다! (+50%)"
+        return f"물약을 마셨다! (+{round(POTION_HEAL_RATIO * 100)}%)"
 
     def draw(self, surf, scale=1):
         """scale: 그림 배율 (최종 스테이지 큰 칸 미로에서는 1.5배). 충돌·이동은 그대로 한 칸."""
@@ -168,8 +175,12 @@ class Monster(Entity):
     sprite_centered = False             # False: 발이 타일 바닥에 / True: 그림 가운데가 타일 가운데에 (큰 보스)
     projectile_cls = PoisonDart         # 원거리 공격 투사체 (Boss는 논문 종이)
 
-    def __init__(self, x, y, rng, name="괴물", sprite=None):
-        super().__init__(x, y, self.max_hp)
+    knockback_immune = False            # True면 창에 맞아도 안 밀려남 (Boss)
+
+    def __init__(self, x, y, rng, name="괴물", sprite=None, level=0):
+        """level: 며칠째 밤인지(0 = 1일차). 날마다 체력·근접 피해가 늘어난다."""
+        super().__init__(x, y, self.max_hp + level * MONSTER_HP_PER_DAY)
+        self.melee_damage = self.melee_damage + int(level * MONSTER_DAMAGE_PER_DAY)
         self.rng = rng
         self.name = name
         self.sprite = sprite   # 없으면(None) 사각형으로 그림
@@ -235,11 +246,14 @@ class Monster(Entity):
         return not any(zone.maze.is_wall(cx, cy) for cx, cy in cells)
 
     def knockback(self, direction, zone, player):
+        if self.knockback_immune:
+            return
         nx, ny = self.x + direction[0], self.y + direction[1]
         if zone.maze.is_wall(nx, ny) or zone.monster_at(nx, ny) or (nx, ny) == (player.x, player.y):
             return
         self.x, self.y = nx, ny
-        self.move_timer = self.move_delay  # 밀려나면 잠깐 경직
+        if KNOCKBACK_STUN:
+            self.move_timer = self.move_delay  # 밀려나면 잠깐 경직 (끄면 바로 다시 다가옴)
 
     def draw(self, surf, font=None):
         cx, cy = self.screen_center()
@@ -283,10 +297,21 @@ class Boss(Monster):
     sprite_centered = True              # 3칸 폭 통로(FINAL_CELL_SCALE) 가운데에 몸이 오게
     projectile_cls = ThesisPaper        # 교수님은 독침 대신 논문 종이를 던짐
     hp_bar_width = 90
+    knockback_immune = True             # 보스는 창에 맞아도 안 밀려남
 
     def __init__(self, x, y, rng, name, sprite=BOSS_SPRITES):
         super().__init__(x, y, rng, name, sprite)
         self.home = (x, y)
+        self.enraged = False
+
+    def update(self, dt, zone, player):
+        # 체력이 절반 아래면 분노: 더 빨리 움직이고 논문을 더 자주 던짐
+        if not self.enraged and self.alive and self.hp <= self.max_hp * BOSS_ENRAGE_RATIO:
+            self.enraged = True
+            self.ranged_cooldown = BOSS_ENRAGE_RANGED_COOLDOWN
+            self.move_delay = BOSS_ENRAGE_MOVE_DELAY
+            self.ranged_timer = min(self.ranged_timer, self.ranged_cooldown)
+        super().update(dt, zone, player)
 
     def choose_step(self, zone, player):
         step, path_len = zone.maze.next_step((self.x, self.y), (player.x, player.y))
