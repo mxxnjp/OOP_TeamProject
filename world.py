@@ -3,7 +3,10 @@ import os
 import random
 from collections import deque
 
-from settings import (MAZE_COLS, MAZE_ROWS, TILE, ZONE_COUNT, ZONE_LAYOUT, FINAL_ZONE_ID,
+import pygame
+
+from settings import (MAZE_COLS, MAZE_ROWS, TILE, ZONE_COUNT, ZONE_LAYOUT, FINAL_ZONE_ID, FINAL_CELL_SCALE,
+                      MAP_BRIGHTNESS,
                       MAZE_CHANGES_EACH_NIGHT, MONSTER_SPAWN_AWAY_FROM_PLAYER, ZONE_MAP_FILES,
                       ZONE_NAMES, MONSTER_NAMES, MONSTER_SPRITES, FINAL_ZONE_NAME, BOSS_NAME,
                       DAY_LOOT, MAX_PICKUPS_PER_ZONE, FINAL_STAGE_POTIONS,
@@ -26,6 +29,30 @@ class Maze:
     def __init__(self, grid):
         self.grid = grid
         self.rows, self.cols = len(grid), len(grid[0])
+        self.coarse = None          # big_cells로 만든 미로면: 원래(큰 칸) 미로, 한 칸 크기, 잘라낸 위치
+        self.cell = 1
+        self.offset = (0, 0)
+
+    @classmethod
+    def big_cells(cls, cols, rows, scale, rng):
+        """한 칸이 scale x scale 타일인 '큰 칸' 미로 (큰 보스용).
+        작은 미로를 generate로 만든 뒤 칸마다 scale배로 늘리고, cols x rows(한 화면)에 맞게 가운데를 잘라낸다.
+        → 통로·벽이 모두 scale칸 두께. 이동·충돌은 그대로 타일 단위라 다른 코드는 바꿀 필요 없음.
+        반환: (미로, {"H": 입구 방(왼쪽 아래) 가운데, "E": 입구에서 가장 먼 방 가운데})"""
+        odd = lambda n: n if n % 2 else n + 1
+        small = cls.generate(odd(-(-cols // scale)), odd(-(-rows // scale)), rng)   # 올림 후 홀수로
+        ox = (small.cols * scale - cols) // 2                  # 넘치는 만큼 양쪽 바깥 담장을 얇게 잘라냄
+        oy = (small.rows * scale - rows) // 2
+        grid = [[small.grid[(y + oy) // scale][(x + ox) // scale] for x in range(cols)] for y in range(rows)]
+        maze = cls(grid)
+        maze.coarse, maze.cell, maze.offset = small, scale, (ox, oy)
+
+        def center(cx, cy):                                     # 큰 칸 -> 그 칸 가운데 타일
+            return cx * scale + scale // 2 - ox, cy * scale + scale // 2 - oy
+        start = (1, small.rows - 2)
+        dist = small.distances_from(start)
+        far = max(dist, key=dist.get)
+        return maze, {"H": center(*start), "E": center(*far)}
 
     @classmethod
     def generate(cls, cols, rows, rng):
@@ -250,7 +277,10 @@ class Zone:
         self.rng = random.Random(seed)
         self.theme = ZONE_THEMES.get(self.id, DEFAULT_THEME)
         map_file = ZONE_MAP_FILES.get(self.id)
-        if self.id in COURTYARD_ZONES:   # 건물 + 앞마당 랜덤 미로
+        if self.is_final and FINAL_CELL_SCALE > 1:   # 최종 스테이지: 큰 칸 미로 (큰 보스가 통로에 맞게)
+            self.maze, markers = Maze.big_cells(MAZE_COLS, MAZE_ROWS, FINAL_CELL_SCALE, self.rng)
+            self.decor = {}
+        elif self.id in COURTYARD_ZONES:   # 건물 + 앞마당 랜덤 미로
             self.maze, markers = Maze.courtyard(COURTYARD_COLS, COURTYARD_ROWS, self.rng,
                                                 BUILDING_BAND_ROWS, COURTYARD_WALL_DENSITY,
                                                 step=COURTYARD_STEP, loops=COURTYARD_LOOPS)
@@ -294,7 +324,10 @@ class Zone:
 
     def surface(self, scale=TILE):
         if scale not in self._surface_cache:
-            self._surface_cache[scale] = self.theme.render(self.maze, self.decor, scale)
+            surf = self.theme.render(self.maze, self.decor, scale)
+            if MAP_BRIGHTNESS < 255:                     # 눈이 안 아프게 미로 전체를 살짝 어둡게
+                surf.fill((MAP_BRIGHTNESS,) * 3, special_flags=pygame.BLEND_RGB_MULT)
+            self._surface_cache[scale] = surf
         return self._surface_cache[scale]
 
     # ---------- 스폰 ----------

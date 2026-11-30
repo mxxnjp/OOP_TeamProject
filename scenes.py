@@ -7,6 +7,7 @@ from settings import (SCREEN_W, SCREEN_H, HUD_HEIGHT, TILE, ZONE_LAYOUT, VIEW_CO
                       TRANSITION_TIME, NIGHT_VISION_RADIUS, CENTER_REGEN_PER_SEC,
                       ZONE_BUILDING_IMAGES, CENTER_IMAGE, CENTER_MAP_CROPS, CENTER_BUILDING_ADJUST, CENTER_NIGHT_SHADE,
                       CENTER_ROOM_IMAGE, CENTER_LABEL, GRADUATION_GIF, GRADUATION_BUTTONS,
+                      CENTER_MAP_DIM, FINAL_PLAYER_SCALE,
                       CENTER_NAME, FINAL_ZONE_NAME,
                       BG, BLACK, WHITE, GRAY, YELLOW, GOLD, GREEN, PURPLE, HOME_COLOR, DOOR_COLOR)
 from buttons import ZoomButton
@@ -232,6 +233,11 @@ class CenterScene(Scene):
             tag.top = max(tag.top, HUD_HEIGHT + 2)
             tags.append((img, tag))
 
+        if CENTER_MAP_DIM:                   # 눈이 안 아프게 지도(HUD 아래) 전체를 아주 살짝 어둡게
+            if not hasattr(self, "_dim"):
+                self._dim = pygame.Surface((SCREEN_W, SCREEN_H - HUD_HEIGHT), pygame.SRCALPHA)
+                self._dim.fill((0, 0, 0, CENTER_MAP_DIM))
+            surf.blit(self._dim, (0, HUD_HEIGHT))
         if g.is_night:                       # 밤: 지도(HUD 아래)를 조금 어둡게
             if not hasattr(self, "_night_shade"):
                 self._night_shade = pygame.Surface((SCREEN_W, SCREEN_H - HUD_HEIGHT), pygame.SRCALPHA)
@@ -363,7 +369,7 @@ class ZoneScene(Scene):
             m.draw(world, g.font_tiny)
         for proj in zone.projectiles:
             proj.draw(world)
-        p.draw(world)
+        p.draw(world, scale=FINAL_PLAYER_SCALE if zone.is_final else 1)   # 최종 스테이지는 크게
 
         surf.fill(BG)                           # 카메라가 보는 부분만 화면에 복사
         cx, cy = self.cam

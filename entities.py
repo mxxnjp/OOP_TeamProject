@@ -11,9 +11,9 @@ from settings import (TILE, HUD_HEIGHT, PLAYER_MAX_HP, PLAYER_LIVES, PLAYER_MOVE
                       BOSS_MELEE_COOLDOWN, BOSS_RANGED_DAMAGE, BOSS_RANGED_COOLDOWN,
                       BOSS_RANGED_RANGE,
                       BLUE, WHITE, RED, GREEN, MONSTER_COLOR, BOSS_COLOR, DARK_RED)
-from settings import MONSTER_SPRITE_SIZE, PLAYER_CHARACTERS, PLAYER_SPRITE_SIZE
+from settings import MONSTER_SPRITE_SIZE, PLAYER_CHARACTERS, PLAYER_SPRITE_SIZE, BOSS_SPRITES, BOSS_SPRITE_SIZE
 from items import Inventory
-from projectiles import PoisonDart
+from projectiles import PoisonDart, ThesisPaper
 from themes import load_sprite
 
 DIRECTIONS = ((1, 0), (-1, 0), (0, 1), (0, -1))
@@ -24,6 +24,7 @@ class Entity:
     바라보는 방향(facing)과 방향별 그림 고르기도 여기서 공통으로 처리한다 (Player, Monster 둘 다 사용)."""
     FACING_NAMES = {(0, 1): "down", (0, -1): "up", (-1, 0): "left", (1, 0): "right"}
     invincible = False      # True면 데미지를 안 받음 (개발자 모드 무적, devtools.py)
+    hp_bar_width = TILE - 4  # 머리 위 체력바 길이 (Boss는 길게)
 
     def __init__(self, x, y, max_hp):
         self.x, self.y = x, y
@@ -74,7 +75,7 @@ class Entity:
     def draw_hp_bar(self, surf, top=None):
         """체력바. top: 캐릭터 그림 맨 윗줄 y (없으면 타일 위)."""
         cx, cy = self.screen_center()
-        w = TILE - 4
+        w = self.hp_bar_width
         x, y = cx - w / 2, (cy - TILE / 2 if top is None else top) - 6
         pygame.draw.rect(surf, DARK_RED, (x, y, w, 4))
         pygame.draw.rect(surf, GREEN, (x, y, w * self.hp / self.max_hp, 4))
@@ -132,10 +133,12 @@ class Player(Entity):
         self.heal(math.ceil(self.max_hp * POTION_HEAL_RATIO))
         return "물약을 마셨다! (+50%)"
 
-    def draw(self, surf):
+    def draw(self, surf, scale=1):
+        """scale: 그림 배율 (최종 스테이지 큰 칸 미로에서는 1.5배). 충돌·이동은 그대로 한 칸."""
         cx, cy = self.screen_center()
         path = self.sprite_path()
-        image = load_sprite(path, PLAYER_SPRITE_SIZE, flash=self.hurt_timer > 0) if path else None
+        size = round(PLAYER_SPRITE_SIZE * scale)
+        image = load_sprite(path, size, flash=self.hurt_timer > 0) if path else None
         if image:                                   # 바라보는 방향의 캐릭터 그림 (발을 타일 바닥에)
             surf.blit(image, image.get_rect(midbottom=(cx, cy + TILE / 2)))
         else:                                       # 그림이 없으면 동그라미 + 방향 점
@@ -161,6 +164,9 @@ class Monster(Entity):
     ranged_range = MONSTER_RANGED_RANGE
     color = MONSTER_COLOR
     size = TILE - 6
+    sprite_size = MONSTER_SPRITE_SIZE   # 그림이 들어갈 최대 크기 (Boss는 더 크게)
+    sprite_centered = False             # False: 발이 타일 바닥에 / True: 그림 가운데가 타일 가운데에 (큰 보스)
+    projectile_cls = PoisonDart         # 원거리 공격 투사체 (Boss는 논문 종이)
 
     def __init__(self, x, y, rng, name="괴물", sprite=None):
         super().__init__(x, y, self.max_hp)
@@ -192,7 +198,7 @@ class Monster(Entity):
             mx, my = self.world_center()
             px, py = player.world_center()
             self.face(player.x - self.x, player.y - self.y)
-            zone.projectiles.append(PoisonDart(mx, my, px - mx, py - my, self.ranged_damage))
+            zone.projectiles.append(self.projectile_cls(mx, my, px - mx, py - my, self.ranged_damage))
             self.ranged_timer = self.ranged_cooldown
 
         # 3) 이동: 움직이는 방향을 바라봄
@@ -239,12 +245,15 @@ class Monster(Entity):
         cx, cy = self.screen_center()
         top = cy - TILE / 2
         path = self.sprite_path()
-        image = load_sprite(path, MONSTER_SPRITE_SIZE, flash=self.hurt_timer > 0) if path else None
+        image = load_sprite(path, self.sprite_size, flash=self.hurt_timer > 0) if path else None
         if image:
             # 발이 타일 바닥에 닿게 (키 큰 그림은 위로 삐져나옴)
-            rect = image.get_rect(midbottom=(cx, cy + TILE / 2))
+            rect = (image.get_rect(center=(cx, cy)) if self.sprite_centered
+                    else image.get_rect(midbottom=(cx, cy + TILE / 2)))
+            rect.top = max(rect.top, HUD_HEIGHT)   # 맨 윗줄이라 HUD 밑으로 숨으면 미로 안으로 내려 그림 (큰 보스용)
             surf.blit(image, rect)
             top = min(top, rect.top)
+            top = max(top, HUD_HEIGHT + 20)   # 맨 윗줄에 있어도 체력바·이름이 HUD에 가리지 않게 (그림 위에 겹쳐 그림)
         else:
             color = WHITE if self.hurt_timer > 0 else self.color
             rect = pygame.Rect(0, 0, self.size, self.size)
@@ -270,9 +279,13 @@ class Boss(Monster):
     ranged_range = BOSS_RANGED_RANGE
     color = BOSS_COLOR
     size = TILE - 2
+    sprite_size = BOSS_SPRITE_SIZE
+    sprite_centered = True              # 3칸 폭 통로(FINAL_CELL_SCALE) 가운데에 몸이 오게
+    projectile_cls = ThesisPaper        # 교수님은 독침 대신 논문 종이를 던짐
+    hp_bar_width = 90
 
-    def __init__(self, x, y, rng, name):
-        super().__init__(x, y, rng, name)
+    def __init__(self, x, y, rng, name, sprite=BOSS_SPRITES):
+        super().__init__(x, y, rng, name, sprite)
         self.home = (x, y)
 
     def choose_step(self, zone, player):

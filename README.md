@@ -156,6 +156,11 @@ python tools/build_exe.py
   - **교수연구동(STAGE 2, 최종)**: `PROFESSOR_TILES` (`zones/professor/`) — 건물 띠 없이(`sheet=None, band_rows=0`) 25x17 랜덤 미로 전체를 복도 타일로.
     바닥 4종(기본 `floor_01` + 얼룩·금 20%), 기본 벽 `wall_plain` + 게시판·캐비닛·배관·명패·창문 25%, 연구실 문 30%,
     벽 앞면 양 끝은 `wall_end_left/right` 기둥. 장식 없음
+    - **큰 칸 미로** (`settings.FINAL_CELL_SCALE = 3`, `Maze.big_cells`): 9x7 작은 미로를 칸마다 3배(96px)로 늘려 한 화면(25x17)에 맞게 자름 → 통로 폭이 보스 그림(100px)에 맞음.
+      그림도 96px 타일로 그리고 벽 윗면은 평평한 지붕(`roof`). 이동·충돌은 그대로 32px 칸 단위. 1로 바꾸면 예전 일반 미로
+    - 문 그림(`door_01~04`)도 벽 앞면에 섞어 씀(`doors_as_walls`). 플레이어 그림 1.5배(`FINAL_PLAYER_SCALE`),
+      보스 그림 128px(`BOSS_SPRITE_SIZE`), 보스 원거리 공격 = 빙글 도는 흰 논문 종이(`projectiles.ThesisPaper`, 크기 `BOSS_PAPER_SIZE`)
+  - 모든 미로는 `settings.MAP_BRIGHTNESS`(228/255)로 살짝 어둡게, 과방 지도는 `CENTER_MAP_DIM` 검은 막으로 살짝 어둡게 (눈 피로 줄이기)
 
 ## 건물 맵 직접 디자인하기 (선택)
 - `COURTYARD_ZONES`에서 뺀 건물은 맵 파일을 씀. 맵 파일도 없으면 기본 랜덤 미로

@@ -18,6 +18,11 @@ ZONE_COUNT = 4
 # 구역 번호 -> 전체 지도에서의 위치 (열, 행). 중앙(집)은 네 구역 사이에 있음
 ZONE_LAYOUT = {1: (0, 0), 2: (1, 0), 3: (0, 1), 4: (1, 1)}
 FINAL_ZONE_ID = 5               # 최종 스테이지(구역 4개 키를 다 모으면 열림)
+FINAL_CELL_SCALE = 3            # 최종 스테이지(교수연구동) 미로 한 칸 = 3x3 타일(96px, 큰 보스에 맞춤). 1이면 일반 미로
+FINAL_PLAYER_SCALE = 1.5        # 최종 스테이지에서 플레이어 그림 배율 (큰 칸 미로에 맞춤)
+MAP_BRIGHTNESS = 228            # 모든 미로 그림 밝기 (255 = 원래, 낮을수록 어둡게. 눈 피로 줄이려고 살짝 낮춤)
+CENTER_MAP_DIM = 26             # 과방 지도 화면(HUD 아래)에 덮는 검은 막 진하기 (0 = 원래 밝기)
+BOSS_PAPER_SIZE = 36            # 보스 투사체(논문 종이) 그림 크기(px)
 DEV_MODE = True                 # 개발자 단축키(F1 도움말, F5 교수연구동 바로 등, devtools.py). 발표·배포 땐 False
 # True면 밤마다 미로 재생성. 단, 재생성하면 바닥 무기가 사라져서 "무기 누적"이 안 됨
 MAZE_CHANGES_EACH_NIGHT = False
@@ -74,6 +79,8 @@ def _four_ways(name, folder="monsters"):
 MONSTER_SPRITES = {1: _four_ways("book"), 2: _four_ways("boo"),
                    3: _four_ways("ghost"), 4: _four_ways("guard")}
 MONSTER_SPRITE_SIZE = 44   # 괴물 그림이 들어갈 최대 크기(px). 타일(32)보다 조금 크게
+BOSS_SPRITES = _four_ways("professor")   # STAGE 2 보스(교수님) 거미 그림 4방향
+BOSS_SPRITE_SIZE = 128     # 보스 그림 최대 크기(px). 큰 칸(96px) 통로보다 조금 크게
 
 # 플레이어 캐릭터 (시작할 때 선택). 그림: assets/player/boy_down.png 처럼 방향별 4장
 PLAYER_CHARACTERS = {

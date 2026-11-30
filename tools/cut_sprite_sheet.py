@@ -7,6 +7,7 @@
 
     옵션: --dark=12 (배경으로 칠 어두움 기준, 기본 40. 눈·머리처럼 어두운 부분이 뚫리면 낮추기)
           --no-outline (캐릭터 바깥 검은 테두리를 벗김)
+          --gap=10 (그림 사이 빈 칸이 이보다 넓으면 다른 그림으로 봄, 기본 25. 그림끼리 붙어 있으면 줄이기)
 
 결과: assets/<폴더>/<이름>_down.png, _left.png, _up.png, _right.png
 - 검은(또는 아주 어두운) 배경은 가장자리부터 투명하게 지움 (이미 투명 배경이면 그대로)
@@ -94,10 +95,11 @@ def main():
     img = cut_background(pygame.image.load(src).convert_alpha(), dark)
     if "--no-outline" in sys.argv:
         img = remove_fringe(img)
-    views = split_columns(img)
+    gap = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--gap=")), 25)
+    views = split_columns(img, min_gap=gap)
     need = 3 if three else 4
     if len(views) != need:
-        sys.exit(f"그림 {len(views)}개를 찾았어요. {need}개여야 합니다 (간격이 너무 좁으면 min_gap을 줄이세요).")
+        sys.exit(f"그림 {len(views)}개를 찾았어요. {need}개여야 합니다 (간격이 너무 좁으면 --gap=10 처럼 줄이세요).")
     if three:
         views.append(pygame.transform.flip(views[1], True, False))
         order = {"down": views[0], "left": views[1], "up": views[2], "right": views[3]}

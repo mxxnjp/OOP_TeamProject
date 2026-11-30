@@ -286,7 +286,8 @@ class ZoneTileTheme(CourtyardTheme):
 
     def __init__(self, key, sheet, band, band_rows, main_wall, special_percent=15, door_percent=12,
                  special_walls=None, floor_mult=None, wall_add=None, wall_shadow=0,
-                 decor_cut_water=False, floor_percent=0, wall_ends=None):
+                 decor_cut_water=False, floor_percent=0, wall_ends=None, roof=None,
+                 doors_as_walls=False):
         """main_wall: 가장 많이 쓸 기본 벽 파일 이름 (manifest 목록은 이름순이라 따로 지정)
         special_percent: 앞면 벽 중 특수 벽 비율 / door_percent: 양옆이 벽인 앞면 중 문 비율
         special_walls: 특수 벽으로 쓸 파일만 고를 때 (같은 이름을 여러 번 넣으면 더 자주 나옴)
@@ -297,7 +298,10 @@ class ZoneTileTheme(CourtyardTheme):
         decor_cut_water: 장식 그림에 붙어 있는 옛 물(청록색) 배경을 지우고 지금 바닥 위에 올림 (바닥을 바꿨을 때)
         floor_percent: 바닥 그림이 여러 장일 때 첫 장 말고 나머지(얼룩·금 간 바닥)를 섞는 비율
         wall_ends: (왼쪽 끝, 오른쪽 끝) 벽 파일. 벽 앞면이 끊기는 양 끝 칸에 씀 (특수 벽 목록에선 빠짐)
-        sheet=None이면 위쪽 건물 띠 없이 미로만 그림 (band_rows=0)"""
+        sheet=None이면 위쪽 건물 띠 없이 미로만 그림 (band_rows=0)
+        roof (R,G,B): 벽 윗부분(아래도 벽인 칸)을 이 색 평평한 지붕으로 (없으면 기본 벽을 어둡게)
+        doors_as_walls: 문 그림도 특수 벽 목록에 넣어 아무 벽 앞면에나 섞어 씀 (양옆이 벽이 아니어도)"""
+        self.roof = roof
         self.decor_cut_water = decor_cut_water
         self.floor_mult, self.wall_add, self.wall_shadow = floor_mult, wall_add, wall_shadow
         super().__init__(sheet, band, floors=None, wall=None, wall_body=None, band_rows=band_rows)
@@ -317,6 +321,8 @@ class ZoneTileTheme(CourtyardTheme):
         if special_walls:
             self.wall_names = self.wall_names[:1] + [f"wall/{n}" for n in special_walls]
         self.door_names = names("door")
+        if doors_as_walls:
+            self.wall_names = self.wall_names[:1] + self.wall_names[1:] + self.door_names
         self.decor_names = names("decor")           # Zone이 이 이름들로 장식을 배치함
         self.SPECIAL_WALL_PERCENT = special_percent
         self.DOOR_PERCENT = door_percent
@@ -347,6 +353,22 @@ class ZoneTileTheme(CourtyardTheme):
             return specials[(x * 3 + y) % len(specials)], False
         return main, False
 
+    def _draw_roof(self, surf, maze, decor, x, y, scale):
+        """벽 윗면: 평평한 지붕 색 + 길과 맞닿은 옆·위 가장자리에 밝은 테두리."""
+        rect = pygame.Rect(x * scale, y * scale, scale, scale)
+        surf.fill(self.roof, rect)
+        edge = tuple(min(255, c + 38) for c in self.roof)
+        w = max(2, scale // 24)
+
+        def floor(cx, cy):
+            return 0 <= cx < maze.cols and 0 <= cy < maze.rows and (maze.grid[cy][cx] == 0 or (cx, cy) in decor)
+        if floor(x - 1, y):
+            surf.fill(edge, (rect.left, rect.top, w, scale))
+        if floor(x + 1, y):
+            surf.fill(edge, (rect.right - w, rect.top, w, scale))
+        if floor(x, y - 1):
+            surf.fill(edge, (rect.left, rect.top, scale, w))
+
     def _floor_tile(self, x, y):
         """바닥 그림: 대부분 첫 장, FLOOR_PERCENT 확률로 나머지 중 하나 (좌표로 정해짐)."""
         others = self.floor_names[1:]
@@ -357,6 +379,11 @@ class ZoneTileTheme(CourtyardTheme):
     def render(self, maze, decor, scale=TILE):
         if not self.floor_name or load_image(f"{self.folder}/{self.floor_name}") is None:
             return Theme.render(self, maze, decor, scale)    # 타일이 없으면 기본 테마로
+        if maze.coarse is not None:                          # 큰 칸 미로: 원래 작은 미로를 큰 타일로 그려 같은 자리에
+            surf = pygame.Surface((maze.cols * scale, maze.rows * scale))
+            big = self.render(maze.coarse, {}, scale * maze.cell)
+            surf.blit(big, (-maze.offset[0] * scale, -maze.offset[1] * scale))
+            return surf
         cache = {}
 
         def tile(name, shade=False, kind="floor"):
@@ -396,7 +423,10 @@ class ZoneTileTheme(CourtyardTheme):
                         surf.blit(tile(decor[(x, y)]), pos)
                 elif maze.grid[y][x]:
                     name, top = self._wall_tile(maze, decor, x, y)
-                    surf.blit(tile(name, shade=top, kind="wall"), pos)
+                    if top and self.roof:
+                        self._draw_roof(surf, maze, decor, x, y, scale)
+                    else:
+                        surf.blit(tile(name, shade=top, kind="wall"), pos)
                 else:
                     surf.blit(tile(self._floor_tile(x, y)), pos)
                 if (shadow and not maze.grid[y][x] and y > self.band_rows and maze.grid[y - 1][x]
@@ -481,8 +511,9 @@ STUDENT_HALL_TILES = ZoneTileTheme(
 # 최종 스테이지(STAGE 2) 교수연구동: 건물 띠 없이 25x17 미로 전체를 복도 타일로
 PROFESSOR_TILES = ZoneTileTheme(
     "professor", None, band=None, band_rows=0,
-    main_wall="wall_plain.png", special_percent=25, door_percent=30, floor_percent=20,
-    wall_ends=("wall_end_left.png", "wall_end_right.png"), wall_shadow=110)
+    main_wall="wall_plain.png", special_percent=45, door_percent=40, floor_percent=20, doors_as_walls=True,
+    wall_ends=("wall_end_left.png", "wall_end_right.png"), wall_shadow=110,
+    roof=(30, 33, 44))                                  # 큰 칸(96px)이라 벽 윗면은 평평한 지붕으로
 
 DEFAULT_THEME = Theme()
 # 구역 번호 -> 테마. 없는 구역은 DEFAULT_THEME
