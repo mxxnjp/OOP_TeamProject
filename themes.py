@@ -353,10 +353,23 @@ class ZoneTileTheme(CourtyardTheme):
             return specials[(x * 3 + y) % len(specials)], False
         return main, False
 
+    def _recolor_dark_side(self, img):
+        """벽 끝 기둥 그림 옆의 거의 검은 세로 줄을 지붕 색(조금 어둡게)으로 바꿈 (검은 틈처럼 안 보이게)."""
+        side = tuple(max(0, c - 12) for c in self.roof)
+        w, h = img.get_size()
+        for x in range(w):
+            r, g, b, _ = img.get_at((x, h // 2))
+            if r + g + b < 120:
+                img.fill(side, (x, 0, 1, h))
+
     def _draw_roof(self, surf, maze, decor, x, y, scale):
         """벽 윗면: 평평한 지붕 색 + 길과 맞닿은 옆·위 가장자리에 밝은 테두리."""
         rect = pygame.Rect(x * scale, y * scale, scale, scale)
         surf.fill(self.roof, rect)
+        # 큰 칸이 밋밋한 단색이 되지 않게: 칸마다 살짝 밝은 판(패널) + 어두운 줄눈
+        panel = tuple(min(255, c + 8) for c in self.roof)
+        surf.fill(panel, rect.inflate(-scale // 8, -scale // 8))
+        pygame.draw.rect(surf, tuple(max(0, c - 14) for c in self.roof), rect, max(1, scale // 48))
         edge = tuple(min(255, c + 38) for c in self.roof)
         w = max(2, scale // 24)
 
@@ -398,6 +411,8 @@ class ZoneTileTheme(CourtyardTheme):
                     img.fill(self.wall_add, special_flags=pygame.BLEND_RGB_ADD)
                 if img and shade:
                     img.fill((self.TOP_SHADE,) * 3, special_flags=pygame.BLEND_RGB_MULT)
+                if img and kind == "wall" and self.roof and self.wall_ends and name in self.wall_ends:
+                    self._recolor_dark_side(img)
                 cache[(name, shade, kind)] = img
             return cache[(name, shade, kind)]
 
@@ -426,6 +441,7 @@ class ZoneTileTheme(CourtyardTheme):
                     if top and self.roof:
                         self._draw_roof(surf, maze, decor, x, y, scale)
                     else:
+                        surf.blit(tile(self._floor_tile(x, y)), pos)   # 벽 끝 기둥 등 투명한 부분이 검게 안 보이게 바닥 먼저
                         surf.blit(tile(name, shade=top, kind="wall"), pos)
                 else:
                     surf.blit(tile(self._floor_tile(x, y)), pos)
@@ -513,7 +529,7 @@ PROFESSOR_TILES = ZoneTileTheme(
     "professor", None, band=None, band_rows=0,
     main_wall="wall_plain.png", special_percent=45, door_percent=40, floor_percent=20, doors_as_walls=True,
     wall_ends=("wall_end_left.png", "wall_end_right.png"), wall_shadow=110,
-    roof=(30, 33, 44))                                  # 큰 칸(96px)이라 벽 윗면은 평평한 지붕으로
+    roof=(74, 78, 94))                                  # 큰 칸(96px)이라 벽 윗면은 평평한 지붕으로
 
 DEFAULT_THEME = Theme()
 # 구역 번호 -> 테마. 없는 구역은 DEFAULT_THEME
