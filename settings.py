@@ -59,6 +59,8 @@ CENTER_LABEL = "AI데이터융합학부 과방"             # 과방 그림 위 
 MAIN_BACKGROUND = "ui/main_background_night.png"   # 과방 지도 화면 전체 + HUD 뒤에 깔리는 배경 그림 (밤하늘·숲, 예전 그림은 ui/main_background.png)
 MAIN_BACKGROUND_TONE_MATCH = False          # True면 배경 색감을 CENTER_TONE_BG에 맞춤 (새 그림은 원래 색 그대로)
 # 졸업(최종 보스 처치 후) 진로 선택 화면: 움직이는 그림 한 장 + 그림 속 버튼 2개만 클릭 가능
+MONSTER_CARDS = {1: "ui/monster_cards/library.png", 2: "ui/monster_cards/student_hall.png",   # 밤에 그 건물에 처음 들어갈 때
+                 3: "ui/monster_cards/myeongsudang.png", 4: "ui/monster_cards/dormitory.png"}  # 한 번만 보여 주는 괴물 소개 카드
 RULES_PAGES = ["ui/rules_game.png", "ui/rules_controls.png"]   # 캐릭터 고른 뒤 보여 주는 게임 설명 그림 (순서대로, 아무 키로 넘김)
 GRADUATION_GIF = "ui/graduation.gif"         # 1200x960 (화면과 같은 5:4). 예전 정사각형 그림은 ui/graduation_old_505.gif
 GRADUATION_BUTTONS = {                       # 그림(1200x960) 안의 버튼 자리 (x, y, w, h) -> 고르는 진로
@@ -110,10 +112,11 @@ PLAYER_MAX_HP = 10
 PLAYER_LIVES = 3
 PLAYER_MOVE_DELAY = 0.12   # 한 칸 이동 후 다음 이동까지 대기(초)
 CENTER_REGEN_PER_SEC = 1   # 중앙에서 초당 회복량
-POTION_HEAL_RATIO = 0.3    # 물약: 최대 체력의 30% 회복
-POTION_COOLDOWN = 5.0      # 물약을 마신 뒤 다음 물약까지 기다려야 하는 시간(초)
-POTION_MAX = 3             # 들고 다닐 수 있는 물약 최대 개수 (가득 차면 바닥 물약은 그대로 남음)
-DAY_POTION_CHANCE = 0.5    # 낮마다 건물 하나에 물약이 생길 확률 (4곳이니 평균 2개)
+POTION_HEAL_RATIO = 0.4    # 물약: 최대 체력의 40% 회복
+POTION_COOLDOWN = 3.0      # 물약을 마신 뒤 다음 물약까지 기다려야 하는 시간(초)
+POTION_MAX = 5             # 들고 다닐 수 있는 물약 최대 개수 (가득 차면 바닥 물약은 그대로 남음)
+DAY_POTION_CHANCE = 1.0    # 낮마다 건물 하나에 물약이 생길 확률 (1.0 = 4곳 모두)
+KILL_REWARD_POTIONS = 1    # 건물 괴물을 잡으면 바로 받는 물약 수 (최대 개수 안에서)
 
 # ---------------- 무기 ----------------
 SPEAR_DAMAGE = 3
@@ -132,7 +135,7 @@ MONSTER_MELEE_DAMAGE = 3
 MONSTER_MELEE_COOLDOWN = 1.5       # 근접 공격 간 딜레이(연속 공격 방지)
 MONSTER_RANGED_DAMAGE = 2
 MONSTER_RANGED_COOLDOWN = 3.0
-MONSTER_HP_PER_DAY = 3             # 밤마다 괴물 강화: (day-1) x 이만큼 체력 추가 (1일차 15 → 4일차 24)
+MONSTER_HP_PER_DAY = 0             # 밤마다 괴물 강화: (day-1) x 이만큼 체력 추가 (0 = 매일 15 그대로)
 MONSTER_DAMAGE_PER_DAY = 0         # 밤마다 근접 피해 추가, 소수점 버림 (0이면 계속 3)
 KNOCKBACK_STUN = False             # True면 창에 밀려난 괴물이 잠깐 경직 (예전 방식, 너무 쉬움)
 MONSTER_RANGED_RANGE = 7           # 직선 시야 몇 칸 안이면 독침 발사
@@ -140,17 +143,19 @@ DART_SPEED = 260
 MONSTER_SPAWN_AWAY_FROM_PLAYER = 8  # 밤이 될 때 플레이어와 최소 몇 칸 떨어져 등장
 
 # ---------------- 최종 보스 (일반 괴물보다 강하게) ----------------
-BOSS_MAX_HP = 50
+BOSS_MAX_HP = 45
 BOSS_MOVE_DELAY = 0.3
 BOSS_DETECT_RANGE = 9              # 이보다 멀어지면 탈출구 앞으로 돌아가 지킴
-BOSS_MELEE_DAMAGE = 4
+BOSS_MELEE_DAMAGE = 3
 BOSS_MELEE_COOLDOWN = 1.2
 BOSS_RANGED_DAMAGE = 2
 BOSS_RANGED_COOLDOWN = 1.6
 BOSS_RANGED_RANGE = 9
 BOSS_ENRAGE_RATIO = 0.5            # 체력이 이 비율 아래로 떨어지면 분노
-BOSS_ENRAGE_RANGED_COOLDOWN = 0.8  # 분노 시 논문 던지는 간격(초)
-BOSS_ENRAGE_MOVE_DELAY = 0.22      # 분노 시 이동 간격(초, 작을수록 빠름)
+BOSS_ENRAGE_RANGED_COOLDOWN = 1.1  # 분노 시 논문 던지는 간격(초)
+BOSS_ENRAGE_MOVE_DELAY = 0.26      # 분노 시 이동 간격(초, 작을수록 빠름)
+BOSS_ENRAGE_TINT = (255, 110, 110)  # 분노한 보스 그림 색 (곱하기, 붉게)
+BOSS_ENRAGE_MESSAGE = "교수님이 분노했다! 논문이 쏟아진다!"
 
 # ---------------- 아이템 스폰 (무기 누적) ----------------
 DAY_LOOT = {"spear": 1, "bow": 1, "potion": 1}   # 낮이 될 때마다 구역별로 "추가"되는 양

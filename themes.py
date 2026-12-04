@@ -31,10 +31,10 @@ def load_image(rel_path):
 _sprite_cache = {}
 
 
-def load_sprite(rel_path, box, flash=False):
+def load_sprite(rel_path, box, flash=False, tint=None):
     """그림을 box x box 안에 비율 유지해서 맞춘 것. flash=True면 맞았을 때용 하얗게 빛나는 버전.
     작은 도트 그림은 각지게(nearest), 큰 그림은 부드럽게(smooth) 줄인다."""
-    key = (rel_path, box, flash)
+    key = (rel_path, box, flash, tint)
     if key not in _sprite_cache:
         img = load_image(rel_path)
         if img is None:
@@ -45,6 +45,9 @@ def load_sprite(rel_path, box, flash=False):
             size = (max(1, round(w * k)), max(1, round(h * k)))
             scale = pygame.transform.scale if max(w, h) < 100 else pygame.transform.smoothscale
             sprite = scale(img, size)
+            if tint:                       # 색 입히기 (분노한 보스는 붉게)
+                sprite = sprite.copy()
+                sprite.fill(tint, special_flags=pygame.BLEND_RGB_MULT)
             if flash:
                 sprite = sprite.copy()
                 sprite.fill((150, 150, 150), special_flags=pygame.BLEND_RGB_ADD)

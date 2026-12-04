@@ -11,7 +11,7 @@ from settings import (TILE, HUD_HEIGHT, PLAYER_MAX_HP, PLAYER_LIVES, PLAYER_MOVE
                       BOSS_MELEE_COOLDOWN, BOSS_RANGED_DAMAGE, BOSS_RANGED_COOLDOWN,
                       BOSS_RANGED_RANGE, BOSS_ENRAGE_RATIO, BOSS_ENRAGE_RANGED_COOLDOWN,
                       BOSS_ENRAGE_MOVE_DELAY, POTION_COOLDOWN, MONSTER_HP_PER_DAY,
-                      MONSTER_DAMAGE_PER_DAY, KNOCKBACK_STUN,
+                      MONSTER_DAMAGE_PER_DAY, KNOCKBACK_STUN, BOSS_ENRAGE_TINT, BOSS_ENRAGE_MESSAGE,
                       BLUE, WHITE, RED, GREEN, MONSTER_COLOR, BOSS_COLOR, DARK_RED)
 from settings import MONSTER_SPRITE_SIZE, PLAYER_CHARACTERS, PLAYER_SPRITE_SIZE, BOSS_SPRITES, BOSS_SPRITE_SIZE
 from items import Inventory
@@ -187,6 +187,11 @@ class Monster(Entity):
         self.move_timer = rng.uniform(0, self.move_delay)
         self.melee_timer = 0.0
         self.ranged_timer = self.ranged_cooldown
+        self.announcement = None   # 화면에 띄울 한 줄 (Zone.update가 꺼내서 game.notify)
+
+    def sprite_tint(self):
+        """그림에 입힐 색. 기본은 없음 (Boss는 분노하면 붉게)."""
+        return None
 
     def update(self, dt, zone, player):
         self.update_timers(dt)
@@ -259,7 +264,8 @@ class Monster(Entity):
         cx, cy = self.screen_center()
         top = cy - TILE / 2
         path = self.sprite_path()
-        image = load_sprite(path, self.sprite_size, flash=self.hurt_timer > 0) if path else None
+        image = (load_sprite(path, self.sprite_size, flash=self.hurt_timer > 0, tint=self.sprite_tint())
+                 if path else None)
         if image:
             # 발이 타일 바닥에 닿게 (키 큰 그림은 위로 삐져나옴)
             rect = (image.get_rect(center=(cx, cy)) if self.sprite_centered
@@ -303,6 +309,7 @@ class Boss(Monster):
         super().__init__(x, y, rng, name, sprite)
         self.home = (x, y)
         self.enraged = False
+        self.rage_time = 0.0       # 분노한 뒤 흐른 시간 (붉은 기운 깜빡임용)
 
     def update(self, dt, zone, player):
         # 체력이 절반 아래면 분노: 더 빨리 움직이고 논문을 더 자주 던짐
@@ -311,7 +318,23 @@ class Boss(Monster):
             self.ranged_cooldown = BOSS_ENRAGE_RANGED_COOLDOWN
             self.move_delay = BOSS_ENRAGE_MOVE_DELAY
             self.ranged_timer = min(self.ranged_timer, self.ranged_cooldown)
+            self.announcement = BOSS_ENRAGE_MESSAGE
+        if self.enraged:
+            self.rage_time += dt
         super().update(dt, zone, player)
+
+    def sprite_tint(self):
+        return BOSS_ENRAGE_TINT if self.enraged else None
+
+    def draw(self, surf, font=None):
+        if self.enraged:   # 발밑에 천천히 맥박 치는 붉은 기운 (초당 약 1번)
+            pulse = 0.5 + 0.5 * math.sin(self.rage_time * 2 * math.pi)
+            r = int(self.sprite_size * (0.42 + 0.06 * pulse))
+            aura = pygame.Surface((r * 2, r * 2), pygame.SRCALPHA)
+            pygame.draw.circle(aura, (220, 30, 30, int(70 + 60 * pulse)), (r, r), r)
+            cx, cy = self.screen_center()
+            surf.blit(aura, aura.get_rect(center=(cx, max(cy, HUD_HEIGHT + r))))
+        super().draw(surf, font)
 
     def choose_step(self, zone, player):
         step, path_len = zone.maze.next_step((self.x, self.y), (player.x, player.y))

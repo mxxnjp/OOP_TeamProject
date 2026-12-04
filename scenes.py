@@ -314,6 +314,8 @@ class ZoneScene(Scene):
 
     def update(self, dt):
         g, p, zone = self.game, self.game.player, self.zone
+        if g.show_monster_card(self):          # 밤에 이 건물에 처음 왔으면 괴물 소개 카드부터 (그동안 괴물도 멈춤)
+            return
         p.update(dt)
 
         pressed = pygame.key.get_pressed()
@@ -465,8 +467,10 @@ class RulesScene(Scene):
     advances_clock = False
     INPUT_DELAY = 0.3          # 앞 화면에서 누른 키가 바로 넘겨 버리지 않게 잠깐 무시
 
-    def __init__(self, game, pages, on_finish):
+    def __init__(self, game, pages, on_finish, hint=None):
+        """hint: 오른쪽 아래 안내 문구 줄들. 없으면 'n / 전체, 아무 키나 눌러, 다음/시작'."""
         super().__init__(game)
+        self.hint = hint
         self.pages = [img for img in (self._fit(p) for p in pages) if img]
         self.index = 0
         self.timer = 0.0
@@ -508,10 +512,10 @@ class RulesScene(Scene):
         img = self.pages[self.index]
         surf.blit(img, img.get_rect(center=(SCREEN_W // 2, SCREEN_H // 2)))
         last = self.index == len(self.pages) - 1
-        for i, line in enumerate((f"{self.index + 1} / {len(self.pages)}", "아무 키나 눌러",
-                                  "시작" if last else "다음")):
-            img = self.game.font_small.render(line, True, GRAY)      # 그림 오른쪽 검은 여백에 작게
-            surf.blit(img, img.get_rect(bottomright=(SCREEN_W - 12, SCREEN_H - 14 - (2 - i) * 20)))
+        lines = self.hint or (f"{self.index + 1} / {len(self.pages)}", "아무 키나 눌러", "시작" if last else "다음")
+        for i, line in enumerate(lines):
+            img = self.game.font_small.render(line, True, GRAY)      # 그림 오른쪽 아래 검은 여백에 작게
+            surf.blit(img, img.get_rect(bottomright=(SCREEN_W - 12, SCREEN_H - 14 - (len(lines) - 1 - i) * 20)))
 
 
 # =====================================================================

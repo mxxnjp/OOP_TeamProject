@@ -6,9 +6,9 @@ os.environ.setdefault("SDL_RENDER_SCALE_QUALITY", "linear")
 
 import pygame
 
-from settings import (RULES_PAGES, SCREEN_W, SCREEN_H, FPS, TITLE, FONT_NAMES, PLAYER_LIVES, ZONE_COUNT,
+from settings import (RULES_PAGES, MONSTER_CARDS, SCREEN_W, SCREEN_H, FPS, TITLE, FONT_NAMES, PLAYER_LIVES, ZONE_COUNT,
                       DAY_DURATIONS, CENTER_NAME, FINAL_ZONE_NAME, BOSS_NAME, KEY_ORDINALS,
-                      PURPLE, RED, YELLOW, DEV_MODE)
+                      KILL_REWARD_POTIONS, POTION_MAX, PURPLE, RED, YELLOW, DEV_MODE)
 from world import World
 from entities import Player, Boss
 from items import Key
@@ -32,6 +32,7 @@ class Game:
         self.max_lives = PLAYER_LIVES
         self.running = True
         self.rules_shown = False
+        self.cards_shown = set()      # 괴물 소개 카드를 이미 본 건물 번호 (프로그램 켜고 한 번씩)
         self.dev = DevTools(self) if DEV_MODE else None   # 개발자 단축키 (settings.DEV_MODE)
         self.reset()
 
@@ -62,6 +63,17 @@ class Game:
             self, [TITLE, f"{CENTER_NAME}에서 눈을 떴다...",
                    f"낮({self.day_timer}초) 동안 건물을 돌며 무기를 모으자"],
             on_finish=self.return_to_center))
+
+    def show_monster_card(self, zone_scene):
+        """밤에 건물에 처음 들어왔으면 그 건물 괴물의 소개 카드를 띄운다. 띄웠으면 True."""
+        zone = zone_scene.zone
+        card = MONSTER_CARDS.get(zone.id)
+        if not (self.is_night and card and zone.monsters and zone.id not in self.cards_shown):
+            return False
+        self.cards_shown.add(zone.id)
+        self.change_scene(RulesScene(self, [card], on_finish=lambda: self.change_scene(zone_scene),
+                                     hint=("아무 키나 눌러 계속",)))
+        return True
 
     def change_scene(self, scene):
         self.scene = scene
@@ -136,14 +148,18 @@ class Game:
             zone.exit_open = True
             self.notify(f"{BOSS_NAME}을(를) 쓰러뜨렸다! 최종 탈출구가 열렸다!", 4)
             return
-        count = self.player.inventory.add_key(Key(zone.id))
+        inv = self.player.inventory
+        reward = min(KILL_REWARD_POTIONS, POTION_MAX - inv.potions)   # 잡을 때마다 물약 보상
+        inv.potions += reward
+        bonus = f" 물약 +{reward}" if reward else ""
+        count = inv.add_key(Key(zone.id))
         if count < ZONE_COUNT:
-            self.start_day(f"{KEY_ORDINALS[count - 1]} 키를 획득하였습니다! 아침이 밝았다.")
+            self.start_day(f"{KEY_ORDINALS[count - 1]} 키를 획득하였습니다!{bonus} 아침이 밝았다.")
         else:
             # 마지막 키: 낮으로 바뀌지 않고, 이 건물에 탈출로가 생긴다
             self.world.clear_monsters()
             zone.exit_open = True
-            self.notify("모든 구역 키를 획득하였습니다. 탈출구가 나타났다!", 4)
+            self.notify(f"모든 구역 키를 획득하였습니다.{bonus} 탈출구가 나타났다!", 4)
 
     # ---------------- 사망 / 승리 ----------------
     def on_player_death(self, zone=None):

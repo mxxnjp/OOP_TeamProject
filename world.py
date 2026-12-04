@@ -377,6 +377,9 @@ class Zone:
     def update(self, dt, player, game):
         for m in self.monsters:
             m.update(dt, self, player)
+            if m.announcement:                   # 보스 분노 같은 알림
+                game.notify(m.announcement, 3)
+                m.announcement = None
         for p in self.projectiles:
             p.update(dt, self, player)
         self.projectiles = [p for p in self.projectiles if p.alive]
